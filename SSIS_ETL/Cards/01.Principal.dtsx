@@ -1,0 +1,486 @@
+﻿<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="11/10/2025 12:30:13 PM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="JORGEPC"
+  DTS:CreatorName="JORGEPC\jorge"
+  DTS:DTSID="{D61278BE-8510-49C1-A278-12BF710CC8F0}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5685.2"
+  DTS:LocaleID="3082"
+  DTS:ObjectName="01 Principal"
+  DTS:PackageType="5"
+  DTS:VersionBuild="31"
+  DTS:VersionGUID="{50598BF9-5BDB-478F-A8B1-6C1894F3D1F5}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[(localdb)\MSSQLLocalDB.Cards_transactions]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{81801CB9-22F7-4E90-9618-1DDD8D87962B}"
+      DTS:ObjectName="(localdb)\MSSQLLocalDB.Cards_transactions">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectRetryCount="1"
+          DTS:ConnectRetryInterval="5"
+          DTS:ConnectionString="Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=Cards_transactions;Provider=MSOLEDBSQL.1;Integrated Security=SSPI;Application Name=SSIS-01 Principal-{81801CB9-22F7-4E90-9618-1DDD8D87962B}(localdb)\MSSQLLocalDB.Cards_transactions;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables />
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Borrado Previo Carga"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Tarea Ejecutar SQL"
+      DTS:Disabled="True"
+      DTS:DTSID="{0BE0BC78-8C14-46CC-85D8-74E8EAADBC5E}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Borrado Previo Carga"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{81801CB9-22F7-4E90-9618-1DDD8D87962B}"
+          SQLTask:SqlStatementSource="USE Cards_transactions;&#xA;GO&#xA;&#xA;SET NOCOUNT ON;&#xA;-- 1. Declarar la variable para almacenar el SQL dinámico&#xA;DECLARE @sql NVARCHAR(MAX) = N'';&#xA;DECLARE @tableName NVARCHAR(255);&#xA;DECLARE @schemaName NVARCHAR(255);&#xA;&#xA;-- 2. Deshabilitar todas las FKs de todas las tablas EXCEPTO la de staging&#xA;SELECT @sql = @sql + N'ALTER TABLE ' + QUOTENAME(s.name) + '.' + QUOTENAME(t.name) + ' NOCHECK CONSTRAINT ALL;' + CHAR(13)&#xA;FROM sys.tables t&#xA;INNER JOIN sys.schemas s ON t.schema_id = s.schema_id&#xA;WHERE t.is_ms_shipped = 0  -- Excluir tablas del sistema&#xA;  AND t.name &lt;&gt; 'Staging_transactions'; -- Excluir la tabla de staging&#xA;&#xA;EXEC sp_executesql @sql;&#xA;SET @sql = N''; -- Limpiar la variable&#xA;&#xA;-- 3. Generar el script de TRUNCATE para tablas que NO son la de staging&#xA;-- Las sentencias de TRUNCATE se ejecutan aquí&#xA;SELECT @sql = @sql + N'TRUNCATE TABLE ' + QUOTENAME(s.name) + '.' + QUOTENAME(t.name) + ';' + CHAR(13)&#xA;FROM sys.tables t&#xA;INNER JOIN sys.schemas s ON t.schema_id = s.schema_id&#xA;WHERE t.is_ms_shipped = 0&#xA;  AND t.name &lt;&gt; 'Staging_transactions';&#xA;&#xA;-- Ejecutar el borrado de contenido&#xA;EXEC sp_executesql @sql;&#xA;SET @sql = N''; -- Limpiar la variable&#xA;&#xA;-- 4. Rehabilitar todas las FKs de todas las tablas EXCEPTO la de staging&#xA;SELECT @sql = @sql + N'ALTER TABLE ' + QUOTENAME(s.name) + '.' + QUOTENAME(t.name) + ' CHECK CONSTRAINT ALL;' + CHAR(13)&#xA;FROM sys.tables t&#xA;INNER JOIN sys.schemas s ON t.schema_id = s.schema_id&#xA;WHERE t.is_ms_shipped = 0&#xA;  AND t.name &lt;&gt; 'Staging_transactions';&#xA;&#xA;EXEC sp_executesql @sql;&#xA;GO" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Create Schema Staging"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Tarea Ejecutar SQL"
+      DTS:DTSID="{3392AC77-8AC6-4BCD-B5ED-5151E4A3196A}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Create Schema Staging"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{81801CB9-22F7-4E90-9618-1DDD8D87962B}"
+          SQLTask:SqlStatementSource="USE [Cards_transactions]&#xA;GO&#xA;&#xA;DECLARE&#x9;@return_value int&#xA;&#xA;EXEC&#x9;@return_value = [dbo].[ETL_CREATE_SCHEMA_STAGING]&#xA;&#xA;SELECT&#x9;'Return Value' = @return_value&#xA;&#xA;GO&#xA;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Delete PreFact_Stage"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Tarea Ejecutar SQL"
+      DTS:DTSID="{7ADEE566-33D7-4433-B9FD-458EAC840282}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Delete PreFact_Stage"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{81801CB9-22F7-4E90-9618-1DDD8D87962B}"
+          SQLTask:SqlStatementSource="USE Cards_transactions; &#xA;GO&#xA;&#xA;-- 1. Truncar la tabla de staging.&#xA; TRUNCATE TABLE [stg].[Staging_transactions];&#xA; GO&#xA;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Delete Schema stg 1"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Tarea Ejecutar SQL"
+      DTS:DTSID="{E41AEDFC-8729-4A5C-B85F-F81CD2DF0E2E}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Delete Schema stg 1"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{81801CB9-22F7-4E90-9618-1DDD8D87962B}"
+          SQLTask:SqlStatementSource="USE [Cards_transactions]&#xA;GO&#xA;&#xA;DECLARE&#x9;@return_value int&#xA;&#xA;EXEC&#x9;@return_value = [dbo].[ETL_DELETE_STAGING_SCHEMA_STAGING]&#xA;&#xA;SELECT&#x9;'Return Value' = @return_value&#xA;&#xA;GO&#xA;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Delete Schema stg 2"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Tarea Ejecutar SQL"
+      DTS:DTSID="{92504f96-d9b5-491f-a2d0-70cfc6c6fab0}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Delete Schema stg 2"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{81801CB9-22F7-4E90-9618-1DDD8D87962B}"
+          SQLTask:SqlStatementSource="USE [Cards_transactions]&#xA;GO&#xA;&#xA;DECLARE @return_value int&#xA;&#xA;EXEC @return_value = [dbo].[ETL_DELETE_STAGING_SCHEMA_STAGING]&#xA;&#xA;SELECT 'Return Value' = @return_value&#xA;&#xA;GO&#xA;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Load Stage"
+      DTS:CreationName="STOCK:SEQUENCE"
+      DTS:Description="Contenedor de secuencias"
+      DTS:DTSID="{85E7F795-B0C4-4403-9EE0-86BFBAC11CE1}"
+      DTS:ExecutableType="STOCK:SEQUENCE"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Load Stage">
+      <DTS:Variables />
+      <DTS:Executables>
+        <DTS:Executable
+          DTS:refId="Package\Load Stage\Load Dim_Stage"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:Description="Tarea Ejecutar paquete"
+          DTS:DTSID="{F0615D07-92B8-4793-BCC5-A2BEB74DFEB7}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Load Dim_Stage"
+          DTS:TaskContact="Microsoft Corporation; Microsoft SQL Server; Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>02.Load Dimensions.dtsx</PackageName>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\Load Stage\Load Fact_Stage"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:Description="Tarea Ejecutar paquete"
+          DTS:DTSID="{65DD69AE-B7CE-45B6-A080-9D70123E6CB6}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Load Fact_Stage"
+          DTS:TaskContact="Microsoft Corporation; Microsoft SQL Server; Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>04.Load Fact.dtsx</PackageName>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\Load Stage\Load PreFact_Stage"
+          DTS:CreationName="Microsoft.ExecutePackageTask"
+          DTS:Description="Tarea Ejecutar paquete"
+          DTS:DTSID="{28C60077-3BA5-4223-B0A6-FFB88FFD0420}"
+          DTS:ExecutableType="Microsoft.ExecutePackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Load PreFact_Stage"
+          DTS:TaskContact="Microsoft Corporation; Microsoft SQL Server; Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <ExecutePackageTask>
+              <UseProjectReference>True</UseProjectReference>
+              <PackageName>03.Load Stage.dtsx</PackageName>
+            </ExecutePackageTask>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+      <DTS:PrecedenceConstraints>
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\Load Stage.PrecedenceConstraints[Restricción]"
+          DTS:CreationName=""
+          DTS:DTSID="{19A0DC1A-8C1F-4D97-8D03-D11B3CE5067C}"
+          DTS:From="Package\Load Stage\Load PreFact_Stage"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="Restricción"
+          DTS:To="Package\Load Stage\Load Dim_Stage" />
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\Load Stage.PrecedenceConstraints[Restricción 1]"
+          DTS:CreationName=""
+          DTS:DTSID="{2C74D12D-BC17-4F22-BC2B-207341409F2E}"
+          DTS:From="Package\Load Stage\Load Dim_Stage"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="Restricción 1"
+          DTS:To="Package\Load Stage\Load Fact_Stage" />
+      </DTS:PrecedenceConstraints>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Move data to dbo"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Tarea Ejecutar SQL"
+      DTS:DTSID="{2EDDF32D-09B8-4907-8E6A-1F589A81DC0D}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Move data to dbo"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2022; © 2022 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{81801CB9-22F7-4E90-9618-1DDD8D87962B}"
+          SQLTask:SqlStatementSource="USE [Cards_transactions]&#xA;GO&#xA;&#xA;DECLARE&#x9;@return_value int&#xA;&#xA;EXEC&#x9;@return_value = [dbo].[ETL_COMMIT_ATOMICO]&#xA;&#xA;SELECT&#x9;'Return Value' = @return_value&#xA;&#xA;GO&#xA;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Restricción]"
+      DTS:CreationName=""
+      DTS:DTSID="{EC05FF4D-84BC-483D-8CEB-1F89232FEEB8}"
+      DTS:From="Package\Create Schema Staging"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Restricción"
+      DTS:To="Package\Load Stage" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Restricción 1]"
+      DTS:CreationName=""
+      DTS:DTSID="{B630FC45-8942-4E34-9E8F-D1CA9FE4EAA9}"
+      DTS:From="Package\Delete Schema stg 1"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Restricción 1"
+      DTS:To="Package\Create Schema Staging" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Restricción 2]"
+      DTS:CreationName=""
+      DTS:DTSID="{27000DA6-C201-44AE-9745-565374AD3365}"
+      DTS:From="Package\Load Stage"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Restricción 2"
+      DTS:To="Package\Move data to dbo" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Restricción 3]"
+      DTS:CreationName=""
+      DTS:DTSID="{57DFA45F-94DB-4303-B91F-C1F331FAD770}"
+      DTS:From="Package\Move data to dbo"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Restricción 3"
+      DTS:To="Package\Delete PreFact_Stage" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Restricción 4]"
+      DTS:CreationName=""
+      DTS:DTSID="{6E0774E4-7B3A-47EC-9088-08200ED420D9}"
+      DTS:From="Package\Delete PreFact_Stage"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Restricción 4"
+      DTS:To="Package\Delete Schema stg 2" />
+  </DTS:PrecedenceConstraints>
+  <DTS:DesignTimeProperties><![CDATA[<?xml version="1.0"?>
+<!--Esta sección CDATA contiene la información de diseño del paquete. Esta sección incluye información como, por ejemplo, las coordenadas (x,y), el ancho y el alto.-->
+<!--Si edita manualmente esta sección y comete un error, puede eliminarlo. -->
+<!--El paquete podrá cargarse normalmente, pero se perderá la información de diseño anterior y el diseñador reorganizará los elementos automáticamente en la superficie de diseño.-->
+<Objects
+  Version="8">
+  <!--Cada uno de los nodos siguientes contiene propiedades que no afectan al comportamiento en tiempo de ejecución.-->
+  <Package
+    design-time-name="Package">
+    <LayoutInfo>
+      <GraphLayout
+        Capacity="32" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph" xmlns:mssgle="clr-namespace:Microsoft.SqlServer.Graph.LayoutEngine;assembly=Microsoft.SqlServer.Graph" xmlns:assembly="http://schemas.microsoft.com/winfx/2006/xaml">
+        <NodeLayout
+          Size="185,42"
+          Id="Package\Borrado Previo Carga"
+          TopLeft="45.9166672461564,36.9999980886777" />
+        <NodeLayout
+          Size="217,42"
+          Id="Package\Create Schema Staging"
+          TopLeft="30.4999990065892,366.250002866983" />
+        <NodeLayout
+          Size="207,42"
+          Id="Package\Delete PreFact_Stage"
+          TopLeft="915.958345792359,305.500000309944" />
+        <NodeLayout
+          Size="199,42"
+          Id="Package\Delete Schema stg 1"
+          TopLeft="40.5000009934107,190.083334323433" />
+        <NodeLayout
+          Size="181,42"
+          Id="Package\Delete Schema stg 2"
+          TopLeft="932.666631235018,446.416670429044" />
+        <NodeLayout
+          Size="176,42"
+          Id="Package\Load Stage\Load Dim_Stage"
+          TopLeft="22.166672958268,101.333333729373" />
+        <NodeLayout
+          Size="178,42"
+          Id="Package\Load Stage\Load Fact_Stage"
+          TopLeft="21.5000158945713,190.333334452576" />
+        <NodeLayout
+          Size="174,42"
+          Id="Package\Load Stage\Load PreFact_Stage"
+          TopLeft="16.9999965230627,3.08333318697092" />
+        <EdgeLayout
+          Id="Package\Load Stage.PrecedenceConstraints[Restricción]"
+          TopLeft="106.983334740665,44.6833331869709">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,56.6500005424021"
+              Start="0,0"
+              End="0,49.1500005424021">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,49.1500005424021" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\Load Stage.PrecedenceConstraints[Restricción 1]"
+          TopLeft="110.33334442642,143.333333729373">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,47.0000007232028"
+              Start="0,0"
+              End="0,39.5000007232028">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,39.5000007232028" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <ContainerLayout
+          HeaderHeight="43"
+          IsExpanded="True"
+          PanelSize="221,291"
+          Size="221,334"
+          Id="Package\Load Stage"
+          TopLeft="337.791653462583,160.416667897834" />
+        <NodeLayout
+          Size="179,42"
+          Id="Package\Move data to dbo"
+          TopLeft="671.458298605351,306.250002143781" />
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Restricción]"
+          TopLeft="247.499999006589,387.250002866983">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="90.2916544559934,-59.8333349691497"
+              Start="0,0"
+              End="82.7916544559934,-59.8333349691497">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="41.1458272279967,0" />
+                  <mssgle:CubicBezierSegment
+                    Point1="41.1458272279967,0"
+                    Point2="45.1458272279967,0"
+                    Point3="45.1458272279967,-4" />
+                  <mssgle:LineSegment
+                    End="45.1458272279967,-55.8333349691497" />
+                  <mssgle:CubicBezierSegment
+                    Point1="45.1458272279967,-55.8333349691497"
+                    Point2="45.1458272279967,-59.8333349691497"
+                    Point3="49.1458272279967,-59.8333349691497" />
+                  <mssgle:LineSegment
+                    End="82.7916544559934,-59.8333349691497" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Restricción 1]"
+          TopLeft="139.5,232.083334323433">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,134.166668543551"
+              Start="0,0"
+              End="0,126.666668543551">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,126.666668543551" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Restricción 2]"
+          TopLeft="558.791653462583,327.333335020808">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="112.666645142768,0"
+              Start="0,0"
+              End="105.166645142768,0">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="105.166645142768,0" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Restricción 3]"
+          TopLeft="850.458298605351,326.875001226862">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="65.5000471870079,0"
+              Start="0,0"
+              End="58.0000471870079,0">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="58.0000471870079,0" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Restricción 4]"
+          TopLeft="1021.31248851369,347.500000309944">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,98.9166701191"
+              Start="0,0"
+              End="0,91.4166701191">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,91.4166701191" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+      </GraphLayout>
+    </LayoutInfo>
+  </Package>
+</Objects>]]></DTS:DesignTimeProperties>
+</DTS:Executable>
